@@ -26,6 +26,7 @@ description: Evaluate and improve a shared SKILL.md using fixed tasks, selected 
 - 現在版と候補版は同じモデル・推論設定で比較する。候補生成用のモデルは別設定にできる。高性能モデルへ自動切替しない。
 - 最初は `demo` で一巡動作を確認できる。simulationの結果は性能改善の証拠にしない。
 - `evolve` はGEPAで候補を探す。手で提案した本文を評価する場合は `import-candidate` を使う。探索中にholdoutを読まない。
+- 候補登録時（`add_candidate`）には、ベースライン本文との差分による静的スキャンを `simulation` を含む全プロファイルで実行する。新規の `critical` / `high` 検出は候補を拒否（保存せず予算も消費しない）、`medium` / `low` は警告として `report.md`（`## Static scan warnings`）と `report_sha` に記録する。`--force` や除外設定は設けず、規則の調整は `src/agent_evolution/skill_scan.py` の直接編集のみで行う。正規表現検査には限界があるため、採用前の差分確認を省略しない。
 
 ## 結果と採用
 

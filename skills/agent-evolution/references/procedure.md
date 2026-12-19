@@ -97,6 +97,8 @@ agent-evolution import-candidate --run RUN_ID --body PATH
 
 `import-candidate` の `--body` は frontmatter を含めない本文だけにする。
 
+  候補登録時（`import-candidate`・`evolve` 共通の `add_candidate`）には、ベースライン本文との差分による静的スキャンが `simulation` を含む全プロファイルで自動実行される。新規の `critical` / `high` 検出があれば候補を拒否し（保存せず候補予算も消費しない、`import-candidate` は終了コード 2）、`medium` / `low` のみなら警告を `scan_warnings` と `report.md` の `## Static scan warnings`（該当行本文なし）へ記録する。`--force` や環境変数・設定ファイルの除外リストは設けておらず、誤検知の調整は `src/agent_evolution/skill_scan.py` の直接編集のみで行う（`engine_hash` も更新される）。正規表現ベースの静的検査には限界があるため、最終採用前の人による差分確認は省略しない。
+
 4. `evaluate` — 指定した候補ハッシュを評価する。既定の `--split` は `validation`。実モデルを呼び得る。holdout は指定できない（`finalize` を使う）。同一 run で完了済みの同じ評価は再利用される。
 
 ```sh

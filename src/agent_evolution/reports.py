@@ -115,9 +115,11 @@ def decide(data, rows):
 def report(store, run):
     data = store.get(run)
     rows = store.evaluations(run)
+    scan_warnings = data.get("scan_warnings", {})
     result = {"run": run, "config": data["config"], "baseline": data["baseline"],
               "candidate": data["selected"], "engine_hash": data["engine_hash"],
               "suite_hash": data["suite_hash"], "decision": decide(data, rows),
+              "scan_warnings": scan_warnings,
               "evaluations": rows, "usage": store.used(run),
               "not_selected": sorted({"claude", "codex", "opencode", "pi"} - {p["agent"] for p in data["config"]["targets"]})}
     sha = digest(canonical(result))
@@ -141,6 +143,13 @@ def report(store, run):
         lines.append(f"| {r['profile']} | {r['case']} | {r['split']} | {r['candidate'][:10]} | {r['status']} | {r['passed']} | {r['evidence']} | {r.get('resolved_model') or 'unknown'} |")
     if result["decision"]["warnings"]:
         lines += ["", "## Warnings", ""] + [f"- {w}" for w in result["decision"]["warnings"]]
+    if scan_warnings:
+        lines += ["", "## Static scan warnings", ""]
+        for cand_sha in sorted(scan_warnings):
+            for item in scan_warnings[cand_sha]:
+                lines.append(
+                    f"- `{cand_sha[:10]}`: `{item['pattern_id']}` ({item['severity']}, {item['category']}, line {item['line_number']})"
+                )
     lines += ["", "## Decision details", "", "```json", json_pretty(result["decision"]), "```", "",
               "Usage counts include failed launches. Unknown costs are not zero. No inference of quality for untested runtimes or models."]
     store.files.write_bytes(f"{relative}/report.md", "\n".join(lines) + "\n")
