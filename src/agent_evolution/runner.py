@@ -14,6 +14,7 @@ from .evaluators import evaluate
 from .isolation import preflight, run_agent
 from .models import Experiment, Suite, Case, Profile
 from .secret_scan import scan_directory, scan_values, scan_streams
+from .skill_scan import evaluate_diff, format_rejection_message
 from .state import resolve_input_path
 from .store import Store
 from .util import EvolutionError, canonical, digest, atomic_write, within, reject_secrets, redact
@@ -136,7 +137,13 @@ class Runner:
     def add_candidate(self, body: str) -> str:
         if self.data["final_candidate"]:
             raise EvolutionError("Final candidate is frozen; no further search in this run")
-        new = candidate(self.data["artifacts"][self.data["baseline"]], body)
+        baseline = self.data["artifacts"][self.data["baseline"]]
+        new = candidate(baseline, body)
+        _, _, baseline_body = parse_skill(baseline["files"]["SKILL.md"]["text"])
+        _, _, candidate_body = parse_skill(new["files"]["SKILL.md"]["text"])
+        scan_result = evaluate_diff(baseline_body, candidate_body)
+        if scan_result.verdict == "reject":
+            raise EvolutionError(format_rejection_message(scan_result.blocking))
         if new["hash"] not in self.data["artifacts"]:
             if len(self.data["artifacts"]) - 1 >= self.config.budget.max_candidates:
                 raise EvolutionError("Candidate budget exhausted")
@@ -144,6 +151,10 @@ class Runner:
             if scanner:
                 scan_values(new["files"], scanner=scanner)
             self.data["artifacts"][new["hash"]] = new
+            if scan_result.verdict == "warn":
+                self.data.setdefault("scan_warnings", {})[new["hash"]] = [
+                    w.to_warning_dict() for w in scan_result.warnings
+                ]
             self.save()
         return new["hash"]
 

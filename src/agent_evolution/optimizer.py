@@ -107,7 +107,12 @@ def evolve(runner, reflection=None):
                       stop_callbacks=lambda state: len(runner.data["artifacts"]) - 1 >= runner.config.budget.max_candidates,
                       use_merge=False, display_progress_bar=False, raise_on_exception=True,
                       seed=0, cache_evaluation=True)
-    sha = runner.add_candidate(result.best_candidate["skill_body"])
+    try:
+        sha = runner.add_candidate(result.best_candidate["skill_body"])
+    except EvolutionError as e:
+        if "budget" in str(e) or "frozen" in str(e):
+            raise
+        return runner.data["baseline"]
     if sha != runner.data["baseline"]:
         runner.select(sha)
     return sha
